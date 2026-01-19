@@ -1,275 +1,645 @@
-package asdfgh;
+package runner;
+ 
+import io.cucumber.testng.AbstractTestNGCucumberTests;
+import io.cucumber.testng.CucumberOptions;
+ 
+@CucumberOptions(
+        features = "src/test/resources/features",
+        glue = {"stepdefinition","base"},
+        plugin = {
+                "pretty",
+                "html:target/cucumber-report.html"
+        },
+        monochrome = true
+)
+public class TestRunner extends AbstractTestNGCucumberTests {
+}
+ 
+ 
+package stepdefinition;
+ 
+import io.cucumber.java.After;
 
-import java.time.Duration;
+import io.cucumber.java.Before;
 
-import java.util.List;
+import org.openqa.selenium.WebDriver;
 
-import org.openqa.selenium.*;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
-import org.openqa.selenium.chrome.ChromeDriver;
+import base.BaseTest;
 
-import org.openqa.selenium.interactions.Actions;
+import utils.DriverFactory;
+ 
+public class Hooks extends BaseTest {
+ 
+    @Before
 
-import org.openqa.selenium.support.ui.*;
+    public void setUp() {
+
+        DriverFactory.initDriver();
+
+        driver = DriverFactory.getDriver();
+
+        wait = new WebDriverWait(driver, 15);
+
+    }
+ 
+    @After
+
+    public void tearDown() {
+
+        DriverFactory.quitDriver();
+
+    }
+
+}
+
+ 
+package stepdefinition;
+ 
+import base.BaseTest;
+
+import io.cucumber.java.en.*;
 
 import org.testng.Assert;
 
-import org.testng.annotations.*;
+import pages.HomePage;
 
-public class firstcode {
+import pages.DownloadPage;
 
-    ChromeDriver driver;
+import pages.PhotoDirectoryPage;
+ 
+public class WordPressSteps extends BaseTest {
+ 
+    HomePage home;
 
-    WebDriverWait wait;
+    DownloadPage download;
 
-    @BeforeMethod
+    PhotoDirectoryPage photo;
+ 
+    @Given("the user launches the browser")
 
-    public void setup() {
+    public void launchBrowser() {
 
-        driver = new ChromeDriver();
+        // Initialize page objects
 
-        driver.manage().window().maximize();
+        home = new HomePage(driver, wait);
+
+        download = new DownloadPage(driver, wait);
+
+        photo = new PhotoDirectoryPage(driver); // PhotoDirectoryPage only needs driver
+
+    }
+ 
+    @And("the user navigates to the WordPress site")
+
+    public void navigateToSite() {
 
         driver.get("https://wordpress.org/");
 
-        wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        Assert.assertTrue(driver.getTitle().contains("WordPress"),
+
+                "Title does not contain 'WordPress'");
+
+    }
+ 
+    @When("the user opens the responsive menu if visible")
+
+    public void openResponsiveMenu() {
+
+        home.openResponsiveMenuIfVisible();
+
+    }
+ 
+    @And("the user extends the submenu")
+
+    public void extendSubMenu() {
+
+        home.extendSubMenu();
+
+    }
+ 
+    @Then("the page title should contain {string}")
+
+    public void verifyTitle(String title) {
+
+        Assert.assertTrue(driver.getTitle().contains(title),
+
+                "Page title does not contain expected text");
+
+    }
+ 
+    @When("the user clicks Get WordPress")
+
+    public void clickGetWordPress() {
+
+        home.clickGetWordPress();
+
+    }
+ 
+    @Then("the page heading should be {string}")
+
+    public void verifyHeading(String heading) {
+
+        Assert.assertEquals(download.getHeadingText(), heading,
+
+                "Page heading is not as expected");
+
+    }
+ 
+    @When("the user navigates to Photo Directory")
+
+    public void navigateToPhotoDirectory() {
+
+        home.navigateToPhotoDirectory();
+
+    }
+ 
+    @Then("photos should be displayed")
+
+    public void verifyPhotosDisplayed() {
+
+        Assert.assertTrue(photo.arePhotosDisplayed(),
+
+                "No photos are displayed in the directory");
+
+    }
+ 
+    @When("the user searches photos with keyword {string}")
+
+    public void searchPhotos(String keyword) {
+
+        photo.searchPhotos(keyword);
+
+    }
+ 
+    @And("the user clicks the first photo")
+
+    public void clickFirstPhoto() {
+
+        photo.clickFirstPhoto();
+
+    }
+ 
+    @Then("the alternative text should contain {string}")
+
+    public void verifyAltText(String text) {
+
+        String altText = photo.getAltText();
+
+        Assert.assertTrue(altText.toLowerCase().contains(text.toLowerCase()),
+
+                "Search text NOT found in alternative text");
 
     }
 
-    @Test
+}
 
-    public void clickExtendSubmenuAndVerifyTitle() throws InterruptedException {
+Blog Tool, Publishing Platform, and CMS – WordPress.org
+Open source software which you can use to easily create a beautiful website, blog, or app.
+ 
+Feature: WordPress Photo Directory validation
+ 
+  Scenario: Verify WordPress navigation and photo search
+    Given the user launches the browser
+    And the user navigates to the WordPress site
+    When the user opens the responsive menu if visible
+    And the user extends the submenu
+    Then the page title should contain "WordPress"
+ 
+    When the user clicks Get WordPress
+    Then the page heading should be "Get WordPress"
+ 
+    When the user navigates to Photo Directory
+    Then photos should be displayed
+ 
+    When the user searches photos with keyword "nature"
+    And the user clicks the first photo
+    Then the alternative text should contain "nature"
+ 
+ 
+package base;
+ 
+import org.openqa.selenium.WebDriver;
 
-        // Open responsive menu if visible
+import org.openqa.selenium.support.ui.WebDriverWait;
+ 
+public class BaseTest {
+ 
+    // Make driver & wait static so Hooks and Steps share it
+
+    protected static WebDriver driver;
+
+    protected static WebDriverWait wait;
+ 
+    public static WebDriver getDriver() {
+
+        return driver;
+
+    }
+ 
+    public static WebDriverWait getWait() {
+
+        return wait;
+
+    }
+
+}
+
+ 
+package pages;
+ 
+ 
+import org.openqa.selenium.By;
+
+import org.openqa.selenium.WebDriver;
+
+import org.openqa.selenium.WebElement;
+
+import org.openqa.selenium.support.ui.FluentWait;
+
+import org.openqa.selenium.support.ui.ExpectedConditions;
+ 
+public class DownloadPage {
+ 
+    private WebDriver driver;
+
+    private FluentWait wait;
+ 
+    // Locators
+
+    private By heading = By.tagName("h1");
+ 
+    // Constructor
+
+    public DownloadPage(WebDriver driver, FluentWait wait) {
+
+        this.driver = driver;
+
+        this.wait = wait;
+
+    }
+ 
+    // Get page heading text
+
+    public String getHeadingText() {
+
+        WebElement headingElement =
+
+                (WebElement) wait.until(ExpectedConditions.visibilityOfElementLocated(heading));
+
+        return headingElement.getText();
+
+    }
+
+}
+
+ 
+package pages;
+ 
+ 
+import org.openqa.selenium.By;
+
+import org.openqa.selenium.JavascriptExecutor;
+
+import org.openqa.selenium.NoSuchElementException;
+
+import org.openqa.selenium.WebDriver;
+
+import org.openqa.selenium.WebElement;
+
+import org.openqa.selenium.interactions.Actions;
+
+import org.openqa.selenium.support.ui.ExpectedConditions;
+
+import org.openqa.selenium.support.ui.FluentWait;
+ 
+public class HomePage {
+ 
+    private WebDriver driver;
+
+    private FluentWait wait;
+ 
+    // ===== Locators =====
+
+    private By openMenuBtn =
+
+            By.cssSelector("button.wp-block-navigation__responsive-container-open");
+ 
+    private By parentMenuItem =
+
+            By.cssSelector("li.wp-block-navigation-item.has-child");
+ 
+    private By extendSubmenuBtn =
+
+            By.cssSelector("button[aria-label='Extend submenu']");
+ 
+    private By getWordPressLink =
+
+            By.cssSelector("a.global-header__desktop-get-wordpress");
+ 
+    private By downloadWordPressLink =
+
+            By.xpath("//a[contains(text(),'Download WordPress')]");
+ 
+    private By communityMenu =
+
+            By.xpath("//span[text()='Community']");
+ 
+    private By photoDirectoryMenu =
+
+            By.xpath("//span[text()='Photo Directory']");
+ 
+    // ===== Constructor =====
+
+    public HomePage(WebDriver driver, FluentWait wait) {
+
+        this.driver = driver;
+
+        this.wait = wait;
+
+    }
+ 
+    // ===== Actions =====
+ 
+    public void openResponsiveMenuIfVisible() {
 
         try {
 
-            WebElement openMenuBtn = driver.findElement(
+            WebElement menuBtn = driver.findElement(openMenuBtn);
 
-                    By.cssSelector("button.wp-block-navigation__responsive-container-open"));
+            if (menuBtn.isDisplayed()) {
 
-            if (openMenuBtn.isDisplayed()) {
-
-                openMenuBtn.click();
-
-                Thread.sleep(500);
+                menuBtn.click();
 
             }
 
-        } catch (NoSuchElementException ignored) {}
+        } catch (NoSuchElementException e) {
 
-        // Extend submenu
-
-        WebElement parentMenuItem = wait.until(
-
-                ExpectedConditions.visibilityOfElementLocated(
-
-                        By.cssSelector("li.wp-block-navigation-item.has-child")));
-
-        WebElement extendBtn = parentMenuItem.findElement(
-
-                By.cssSelector("button[aria-label='Extend submenu']"));
-
-        ((JavascriptExecutor) driver).executeScript(
-
-                "arguments[0].scrollIntoView({block:'center'});", extendBtn);
-
-        wait.until(ExpectedConditions.elementToBeClickable(extendBtn)).click();
-
-        // Highlight extend button
-
-        ((JavascriptExecutor) driver).executeScript(
-
-                "arguments[0].style.background='yellow'; arguments[0].style.border='3px solid red';",
-
-                extendBtn);
-
-        Thread.sleep(2000);
-
-        // Verify title
-
-        String actualTitle = driver.getTitle();
-
-        Assert.assertTrue(actualTitle.contains("WordPress.org"),
-
-                "Page title mismatch!");
-
-        System.out.println("Title verified: " + actualTitle);
-
-        // Click Get WordPress
-
-        WebElement getWPLink = wait.until(ExpectedConditions.elementToBeClickable(
-
-                By.cssSelector("a.global-header__desktop-get-wordpress")));
-
-        getWPLink.click();
-
-        System.out.println("Clicked Get WordPress");
-
-        // Hover over Download WordPress
-
-        WebElement downloadLink = wait.until(ExpectedConditions.visibilityOfElementLocated(
-
-                By.xpath("//a[contains(text(),'Download WordPress')]")));
-
-        new Actions(driver).moveToElement(downloadLink).perform();
-
-        Thread.sleep(2000);
-
-        // Verify heading
-
-        WebElement heading = wait.until(ExpectedConditions.visibilityOfElementLocated(
-
-                By.xpath("//h1[text()='Get WordPress']")));
-
-        Assert.assertEquals(heading.getText(), "Get WordPress");
-
-        System.out.println("Heading verified");
-
-        // Navigate to Community → Photo Directory
-
-        WebElement communityMenu = wait.until(ExpectedConditions.elementToBeClickable(
-
-                By.xpath("//span[text()='Community']")));
-
-        communityMenu.click();
-
-        WebElement photoMenu = wait.until(ExpectedConditions.elementToBeClickable(
-
-                By.xpath("//span[text()='Photo Directory']")));
-
-        photoMenu.click();
-
-        System.out.println("Opened Photo Directory");
-
-        // Search photos
-
-        WebElement searchBar = wait.until(ExpectedConditions.visibilityOfElementLocated(
-
-                By.xpath("//input[@placeholder='Search photos']")));
-
-        String searchText = "Nature";
-
-        searchBar.sendKeys(searchText);
-
-        // Locate the second search button and click
-
-        WebElement searchBtn = driver.findElement(By.xpath("(//button[@aria-label='Search'])[2]"));
-
-        searchBtn.click();
-
-        // Wait a few seconds for results to load
-
-        Thread.sleep(3000);
-
-        System.out.println("Clicked search button");
-
-        // Verify that images are displayed
-
-        List<WebElement> images = driver.findElements(
-
-                By.xpath("//ul[contains(@class,'wp-block-post-template')]//li")
-
-        );
-
-        Assert.assertTrue(images.size() > 0, "Images are NOT displayed");
-
-        System.out.println("Images are displayed. Count = " + images.size());
-
-        // Find all images/posts
-
-        List<WebElement> images1 = driver.findElements(
-
-                By.xpath("//ul[contains(@class,'wp-block-post-template')]//li//a")
-
-        );
-
-        if (images1.size() == 0) {
-
-            System.out.println("Images not there");
-
-            Assert.fail("No images found on the page");
-
-        } else {
-
-            System.out.println("Images are present. Total = " + images1.size());
-
-            // First image
-
-            WebElement firstImage = images1.get(0);
-
-            // Print first image text or attribute
-
-            System.out.println("First image text: " + firstImage.getText());
-
-            // Store current URL
-
-            String currentUrl = driver.getCurrentUrl();
-
-            // Click first image
-
-            firstImage.click();
-
-            // Wait for navigation
-
-            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-
-            wait.until(ExpectedConditions.not(
-
-                    ExpectedConditions.urlToBe(currentUrl)
-
-            ));
-
-            // Verify navigation
-
-            String newUrl = driver.getCurrentUrl();
-
-            Assert.assertNotEquals(newUrl, currentUrl, "URL did not change");
-
-            System.out.println("Navigated to new URL: " + newUrl);
-
-            JavascriptExecutor js = (JavascriptExecutor) driver;
-
-            js.executeScript("window.scrollBy(0,400);");
-
-            // Locate Alternative Text paragraph
-
-            WebElement altTextElement = driver.findElement(
-
-                    By.xpath("//p[span[text()='Alternative Text:']]")
-
-            );
-
-            // Get full text
-
-            String altText = altTextElement.getText();
-
-            System.out.println("Alternative Text is: " + altText);
-
-            // Verify search text is present in alternative text
-
-            Assert.assertTrue(
-
-                    altText.toLowerCase().contains(searchText.toLowerCase()),
-
-                    "Search text is NOT present in Alternative Text"
-
-            );
-
-            System.out.println("Search text is present in Alternative Text ");
+            // menu not visible (desktop view)
 
         }
 
+    }
+ 
+    public void extendSubMenu() {
+
+        WebElement parent =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.visibilityOfElementLocated(parentMenuItem));
+ 
+        WebElement extendBtn = parent.findElement(extendSubmenuBtn);
+ 
+        ((JavascriptExecutor) driver).executeScript(
+
+                "arguments[0].scrollIntoView(true);", extendBtn);
+ 
+        extendBtn.click();
+
+    }
+ 
+    public void clickGetWordPress() {
+
+        WebElement link =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(getWordPressLink));
+
+        link.click();
+
+    }
+ 
+    public void hoverOnDownloadWordPress() {
+
+        WebElement download =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.visibilityOfElementLocated(downloadWordPressLink));
+ 
+        Actions actions = new Actions(driver);
+
+        actions.moveToElement(download).perform();
+
+    }
+ 
+    public void navigateToPhotoDirectory() {
+
+        WebElement community =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(communityMenu));
+
+        community.click();
+ 
+        WebElement photoDirectory =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(photoDirectoryMenu));
+
+        photoDirectory.click();
 
     }
 
-    @AfterMethod
+}
 
-    public void teardown() {
+ 
+package pages;
+ 
+ 
+import org.openqa.selenium.By;
+
+import org.openqa.selenium.JavascriptExecutor;
+
+import org.openqa.selenium.NoSuchElementException;
+
+import org.openqa.selenium.WebDriver;
+
+import org.openqa.selenium.WebElement;
+
+import org.openqa.selenium.interactions.Actions;
+
+import org.openqa.selenium.support.ui.ExpectedConditions;
+
+import org.openqa.selenium.support.ui.FluentWait;
+ 
+public class HomePage {
+ 
+    private WebDriver driver;
+
+    private FluentWait wait;
+ 
+    // ===== Locators =====
+
+    private By openMenuBtn =
+
+            By.cssSelector("button.wp-block-navigation__responsive-container-open");
+ 
+    private By parentMenuItem =
+
+            By.cssSelector("li.wp-block-navigation-item.has-child");
+ 
+    private By extendSubmenuBtn =
+
+            By.cssSelector("button[aria-label='Extend submenu']");
+ 
+    private By getWordPressLink =
+
+            By.cssSelector("a.global-header__desktop-get-wordpress");
+ 
+    private By downloadWordPressLink =
+
+            By.xpath("//a[contains(text(),'Download WordPress')]");
+ 
+    private By communityMenu =
+
+            By.xpath("//span[text()='Community']");
+ 
+    private By photoDirectoryMenu =
+
+            By.xpath("//span[text()='Photo Directory']");
+ 
+    // ===== Constructor =====
+
+    public HomePage(WebDriver driver, FluentWait wait) {
+
+        this.driver = driver;
+
+        this.wait = wait;
+
+    }
+ 
+    // ===== Actions =====
+ 
+    public void openResponsiveMenuIfVisible() {
+
+        try {
+
+            WebElement menuBtn = driver.findElement(openMenuBtn);
+
+            if (menuBtn.isDisplayed()) {
+
+                menuBtn.click();
+
+            }
+
+        } catch (NoSuchElementException e) {
+
+            // menu not visible (desktop view)
+
+        }
+
+    }
+ 
+    public void extendSubMenu() {
+
+        WebElement parent =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.visibilityOfElementLocated(parentMenuItem));
+ 
+        WebElement extendBtn = parent.findElement(extendSubmenuBtn);
+ 
+        ((JavascriptExecutor) driver).executeScript(
+
+                "arguments[0].scrollIntoView(true);", extendBtn);
+ 
+        extendBtn.click();
+
+    }
+ 
+    public void clickGetWordPress() {
+
+        WebElement link =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(getWordPressLink));
+
+        link.click();
+
+    }
+ 
+    public void hoverOnDownloadWordPress() {
+
+        WebElement download =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.visibilityOfElementLocated(downloadWordPressLink));
+ 
+        Actions actions = new Actions(driver);
+
+        actions.moveToElement(download).perform();
+
+    }
+ 
+    public void navigateToPhotoDirectory() {
+
+        WebElement community =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(communityMenu));
+
+        community.click();
+ 
+        WebElement photoDirectory =
+
+                (WebElement) wait.until(
+
+                        ExpectedConditions.elementToBeClickable(photoDirectoryMenu));
+
+        photoDirectory.click();
+
+    }
+
+}
+
+ 
+package utils;
+ 
+import org.openqa.selenium.WebDriver;
+
+import org.openqa.selenium.chrome.ChromeDriver;
+
+import io.github.bonigarcia.wdm.WebDriverManager;
+ 
+public class DriverFactory {
+ 
+    private static WebDriver driver;
+ 
+    public static void initDriver() {
+
+        if (driver == null) {
+
+            WebDriverManager.chromedriver().setup();
+
+            driver = new ChromeDriver();
+
+        }
+
+    }
+ 
+    public static WebDriver getDriver() {
+
+        return driver;
+
+    }
+ 
+    public static void quitDriver() {
 
         if (driver != null) {
 
             driver.quit();
+
+            driver = null;
 
         }
 
