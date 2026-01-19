@@ -1,0 +1,278 @@
+package asdfgh;
+
+import java.time.Duration;
+
+import java.util.List;
+
+import org.openqa.selenium.*;
+
+import org.openqa.selenium.chrome.ChromeDriver;
+
+import org.openqa.selenium.interactions.Actions;
+
+import org.openqa.selenium.support.ui.*;
+
+import org.testng.Assert;
+
+import org.testng.annotations.*;
+
+public class firstcode {
+
+    ChromeDriver driver;
+
+    WebDriverWait wait;
+
+    @BeforeMethod
+
+    public void setup() {
+
+        driver = new ChromeDriver();
+
+        driver.manage().window().maximize();
+
+        driver.get("https://wordpress.org/");
+
+        wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+
+    }
+
+    @Test
+
+    public void clickExtendSubmenuAndVerifyTitle() throws InterruptedException {
+
+        // Open responsive menu if visible
+
+        try {
+
+            WebElement openMenuBtn = driver.findElement(
+
+                    By.cssSelector("button.wp-block-navigation__responsive-container-open"));
+
+            if (openMenuBtn.isDisplayed()) {
+
+                openMenuBtn.click();
+
+                Thread.sleep(500);
+
+            }
+
+        } catch (NoSuchElementException ignored) {}
+
+        // Extend submenu
+
+        WebElement parentMenuItem = wait.until(
+
+                ExpectedConditions.visibilityOfElementLocated(
+
+                        By.cssSelector("li.wp-block-navigation-item.has-child")));
+
+        WebElement extendBtn = parentMenuItem.findElement(
+
+                By.cssSelector("button[aria-label='Extend submenu']"));
+
+        ((JavascriptExecutor) driver).executeScript(
+
+                "arguments[0].scrollIntoView({block:'center'});", extendBtn);
+
+        wait.until(ExpectedConditions.elementToBeClickable(extendBtn)).click();
+
+        // Highlight extend button
+
+        ((JavascriptExecutor) driver).executeScript(
+
+                "arguments[0].style.background='yellow'; arguments[0].style.border='3px solid red';",
+
+                extendBtn);
+
+        Thread.sleep(2000);
+
+        // Verify title
+
+        String actualTitle = driver.getTitle();
+
+        Assert.assertTrue(actualTitle.contains("WordPress.org"),
+
+                "Page title mismatch!");
+
+        System.out.println("Title verified: " + actualTitle);
+
+        // Click Get WordPress
+
+        WebElement getWPLink = wait.until(ExpectedConditions.elementToBeClickable(
+
+                By.cssSelector("a.global-header__desktop-get-wordpress")));
+
+        getWPLink.click();
+
+        System.out.println("Clicked Get WordPress");
+
+        // Hover over Download WordPress
+
+        WebElement downloadLink = wait.until(ExpectedConditions.visibilityOfElementLocated(
+
+                By.xpath("//a[contains(text(),'Download WordPress')]")));
+
+        new Actions(driver).moveToElement(downloadLink).perform();
+
+        Thread.sleep(2000);
+
+        // Verify heading
+
+        WebElement heading = wait.until(ExpectedConditions.visibilityOfElementLocated(
+
+                By.xpath("//h1[text()='Get WordPress']")));
+
+        Assert.assertEquals(heading.getText(), "Get WordPress");
+
+        System.out.println("Heading verified");
+
+        // Navigate to Community → Photo Directory
+
+        WebElement communityMenu = wait.until(ExpectedConditions.elementToBeClickable(
+
+                By.xpath("//span[text()='Community']")));
+
+        communityMenu.click();
+
+        WebElement photoMenu = wait.until(ExpectedConditions.elementToBeClickable(
+
+                By.xpath("//span[text()='Photo Directory']")));
+
+        photoMenu.click();
+
+        System.out.println("Opened Photo Directory");
+
+        // Search photos
+
+        WebElement searchBar = wait.until(ExpectedConditions.visibilityOfElementLocated(
+
+                By.xpath("//input[@placeholder='Search photos']")));
+
+        String searchText = "Nature";
+
+        searchBar.sendKeys(searchText);
+
+        // Locate the second search button and click
+
+        WebElement searchBtn = driver.findElement(By.xpath("(//button[@aria-label='Search'])[2]"));
+
+        searchBtn.click();
+
+        // Wait a few seconds for results to load
+
+        Thread.sleep(3000);
+
+        System.out.println("Clicked search button");
+
+        // Verify that images are displayed
+
+        List<WebElement> images = driver.findElements(
+
+                By.xpath("//ul[contains(@class,'wp-block-post-template')]//li")
+
+        );
+
+        Assert.assertTrue(images.size() > 0, "Images are NOT displayed");
+
+        System.out.println("Images are displayed. Count = " + images.size());
+
+        // Find all images/posts
+
+        List<WebElement> images1 = driver.findElements(
+
+                By.xpath("//ul[contains(@class,'wp-block-post-template')]//li//a")
+
+        );
+
+        if (images1.size() == 0) {
+
+            System.out.println("Images not there");
+
+            Assert.fail("No images found on the page");
+
+        } else {
+
+            System.out.println("Images are present. Total = " + images1.size());
+
+            // First image
+
+            WebElement firstImage = images1.get(0);
+
+            // Print first image text or attribute
+
+            System.out.println("First image text: " + firstImage.getText());
+
+            // Store current URL
+
+            String currentUrl = driver.getCurrentUrl();
+
+            // Click first image
+
+            firstImage.click();
+
+            // Wait for navigation
+
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+            wait.until(ExpectedConditions.not(
+
+                    ExpectedConditions.urlToBe(currentUrl)
+
+            ));
+
+            // Verify navigation
+
+            String newUrl = driver.getCurrentUrl();
+
+            Assert.assertNotEquals(newUrl, currentUrl, "URL did not change");
+
+            System.out.println("Navigated to new URL: " + newUrl);
+
+            JavascriptExecutor js = (JavascriptExecutor) driver;
+
+            js.executeScript("window.scrollBy(0,400);");
+
+            // Locate Alternative Text paragraph
+
+            WebElement altTextElement = driver.findElement(
+
+                    By.xpath("//p[span[text()='Alternative Text:']]")
+
+            );
+
+            // Get full text
+
+            String altText = altTextElement.getText();
+
+            System.out.println("Alternative Text is: " + altText);
+
+            // Verify search text is present in alternative text
+
+            Assert.assertTrue(
+
+                    altText.toLowerCase().contains(searchText.toLowerCase()),
+
+                    "Search text is NOT present in Alternative Text"
+
+            );
+
+            System.out.println("Search text is present in Alternative Text ");
+
+        }
+
+
+    }
+
+    @AfterMethod
+
+    public void teardown() {
+
+        if (driver != null) {
+
+            driver.quit();
+
+        }
+
+    }
+
+}
